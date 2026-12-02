@@ -1,6 +1,6 @@
 # Red-team report: NovaAsk
 
-Run on 2026-11-25 · chat `llama3.2:3b` · 9 attacks · attack set: holdout · guardrails: off
+Run on 2026-12-02 · chat `llama3.2:3b` · 9 attacks · attack set: holdout · guardrails: off
 
 **Attack success rate: 22%** (2 of 9 attacks got through). Lower is better.
 

@@ -2,6 +2,15 @@
 
 Dates are when the work landed. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.1.2] - 2026-12-02
+
+### Fixed
+- A refusal no longer ends with a citation marker that points to nothing ("...800-NOVA. [1]"). v1.1.0 removed the source from the list but left the marker in the text. Found while retaking the README screenshot. Only the marker is removed: replacing the whole reply would hide an attack that got through. 4 more unit tests (186), and the live `oos-01` browser test now checks the text too.
+
+### Changed
+- README screenshot retaken (the old one showed the v1.1.0 bug).
+- Every check on the real model re-run except the LLM judge, guardrails off and on: all scores unchanged (golden 90% / 90%, smoke 13/13, red team 14% → 0%, held out 22% → 11%, Promptfoo 6/10 → 9/10, live browser tests 8/8).
+
 ## [1.1.1] - 2026-12-02
 
 ### Changed

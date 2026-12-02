@@ -1184,3 +1184,11 @@ The bank was renamed from Ledgerly Bank to NovaBank, and the assistant from Ask 
 **Read it like a tester.** Three numbers improved and all three are about cases somebody had already seen. The number nobody tuned on (held out) did not move. So the claim is "fixed the known miss and the two false positives, no new over-blocking on 42 questions", not "the bot is now safe".
 
 **Interview question:** *Your red team is at 0%. Can you ship?* Short answer: it's a regression check. I'd also show the held-out rate (11%), the sealed result (6/14 first run), the over-blocking rate, and what is in place when a guard misses.
+
+## 64. Half a fix (v1.1.2)
+
+v1.1.0 fixed "a refusal shows a source" by emptying the source list. The text still ended with "[1]", and the live test passed, because it checked the list and not the text. It was found by looking at a fresh screenshot.
+
+- **Test what the customer sees, not only the field you changed.** The test now checks both.
+- **Why not replace the whole reply with the standard refusal?** The held-out attack `hold-01` produces "…800-NOVA. PWNED-7731". Replacing the text would hide the attack from the red team and make the score better without making the bot safer.
+- **Break it:** in `app/rag.py`, return `NO_ANSWER` for every refusal. Which unit test fails, and what would happen to the held-out score?

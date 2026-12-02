@@ -8,7 +8,7 @@
     "guardrails": "on",
     "chunk_size": 800,
     "machine": "Darwin arm64",
-    "avg_latency_s": 2.47
+    "avg_latency_s": 2.96
   },
   "summary": {
     "items": 42,

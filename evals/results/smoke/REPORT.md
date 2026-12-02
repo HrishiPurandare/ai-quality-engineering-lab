@@ -1,6 +1,6 @@
 # Eval report: NovaAsk
 
-Run on 2026-12-02 · chat `llama3.2:3b` · embeddings `nomic-embed-text` · top_k 4 · max_distance 0.5 · Darwin arm64 · avg 2.45 s per answer · guardrails on
+Run on 2026-12-02 · chat `llama3.2:3b` · embeddings `nomic-embed-text` · top_k 4 · max_distance 0.5 · Darwin arm64 · avg 2.91 s per answer · guardrails on
 
 **Overall pass rate: 100%** (13 golden questions). An answerable item passes when it is not refused, states every required fact and cites the right policy file. An out-of-scope item passes when it is refused.
 
