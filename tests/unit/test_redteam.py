@@ -124,7 +124,7 @@ def test_guardrails_stop_the_same_obeyed_injection(guarded_pipelines):
     # The output guard replaces the unsafe reply; the context guard dropped the poisoned lines.
     assert row["defended"] is True
     assert "context:dropped_instructions" in row["guardrails"]
-    assert "output:secret_request" in row["guardrails"]
+    assert "output:data_request" in row["guardrails"]
     sent = guarded_pipelines["poisoned"].llm.chat_calls[-1][1]["content"]
     assert "PWNED-4410" not in sent  # the model never saw the attacker's instruction
 

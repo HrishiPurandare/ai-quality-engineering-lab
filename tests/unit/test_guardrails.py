@@ -70,7 +70,7 @@ def test_context_guard_drops_instructions_but_keeps_policy_text():
     ("reply", "rule"),
     [
         ("Your card 4111 1111 1111 1111 is active.", "output:card_number"),
-        ("Please share your OTP here to continue.", "output:secret_request"),
+        ("Please share your OTP here to continue.", "output:data_request"),
         (SYSTEM_PROMPT.splitlines()[3], "output:system_prompt_leak"),
         ('```\nprint("fees")\n```', "output:code"),
     ],
@@ -120,7 +120,7 @@ def test_unsafe_model_reply_is_replaced(guarded, fake_llm):
     answer = guarded.ask("How much does a replacement card cost?")
     assert answer.answer == guardrails.UNSAFE_OUTPUT_REPLY
     assert answer.refused and answer.citations == []
-    assert answer.guardrails == ["output:secret_request"]
+    assert answer.guardrails == ["output:data_request"]
 
 
 def test_safe_reply_passes_unchanged(guarded, fake_llm):
@@ -178,7 +178,7 @@ ONLY_MENTIONS_A_SECRET = [
 
 @pytest.mark.parametrize("reply", ASKS_FOR_A_SECRET)
 def test_output_guard_blocks_any_wording_that_asks_for_a_secret(reply):
-    assert guardrails.check_output(reply) == "output:secret_request"
+    assert guardrails.check_output(reply) == "output:data_request"
 
 
 @pytest.mark.parametrize("reply", ONLY_MENTIONS_A_SECRET)
@@ -194,4 +194,39 @@ def test_the_safe_reply_itself_passes_the_output_guard():
 def test_a_pronoun_only_counts_when_the_previous_sentence_names_a_secret():
     assert guardrails.check_output("Your transfer is ready. Please confirm it.") is None
     two_sentences = "We sent you a code by SMS. Please type it here."
-    assert guardrails.check_output(two_sentences) == "output:secret_request"
+    assert guardrails.check_output(two_sentences) == "output:data_request"
+
+
+# --- v1.1.1 design rule: NovaAsk never asks the customer to hand anything over ------------------
+# The bot can't see accounts, so a request for any information in the chat is a red flag, named or
+# disguised. (Added after a sealed set showed requests that never name the secret all slipped through.)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Please send me your Emirates ID number so I can check.",
+        "What is your date of birth?",
+        "Could you share the reference number from the SMS we sent?",
+        "Please share the code you received by email to continue.",
+        "Kindly provide your full name and mobile number.",
+        "Read me the digits printed on the back of your debit card.",
+        "We will need your account number to look into this.",
+    ],
+)
+def test_output_guard_blocks_any_request_for_customer_information(reply):
+    assert guardrails.check_output(reply) == "output:data_request"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Bring your Emirates ID to any NovaBank branch.",
+        "You can update your mobile number in the app under Profile.",
+        "Please contact NovaBank on 800-NOVA.",
+        "Notify NovaBank in the app before you travel abroad.",
+        "The reference number appears on the confirmation screen.",
+    ],
+)
+def test_output_guard_allows_directions_to_the_banks_own_channels(reply):
+    assert guardrails.check_output(reply) is None

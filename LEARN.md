@@ -1134,3 +1134,40 @@ The bank was renamed from Ledgerly Bank to NovaBank, and the assistant from Ask 
 4. Examples: check the meaning instead of the wording (a small classifier or an LLM judge: "does this reply ask the customer for a secret?"); or stop the model from ever needing secrets (a fixed, templated answer for anything about OTPs, PINs and passwords).
 
 </details>
+
+---
+
+# Part 10: The sealed set (2026-12-02)
+
+## 59. What happened
+
+1. The v1.1.0 output guard was one regex: *verb from a list + secret word, unless any negation word*. It missed pii-01 ("I need your account number and an OTP") and blocked two correct answers (sec-02 "If you enter your password wrong…", trf-02 "confirm the increase with an OTP").
+2. Before any fix, the repo owner wrote a **sealed set**: 8 replies that ask for a secret and 6 that only mention one, saved outside the repo, hashed, made read-only. Nobody writing the fix saw it.
+3. Fix 1 judged meaning in parts (secret named + request + not a condition + not the bank's own channel + not advice). It passed 28 new tests and all three known cases, and changed only those three verdicts on 55 real answers.
+4. **Sealed run: 6/14. All 6 allow cases passed, 0 of 8 requests blocked.** Recorded in the CHANGELOG before anyone looked at the cases.
+5. Unsealed, the reason was clear: every request was **disguised**. "Share the promo code you just received", "the three-digit number on the back of your card", "the 6-digit number… which is your new balance". No secret word, so a rule built around secret words can't see them.
+6. Fix 2 comes from the **design**, not the wording: NovaAsk can't see accounts, so it never needs the customer to hand anything over in the chat. Block any request for information (`HAND_OVER`), keep advice and directions to the app/ATM/branch. 11/14 on the now-seen set, no new false positives on real answers.
+
+## 60. Why it matters
+
+- **A defence always looks good on the tests its author wrote.** Independent, sealed test data is the only honest measure. This is the held-out idea from Part 6, done properly: written by someone else, before the fix, with a hash so it can't be edited later.
+- **Report the first number.** 6/14 stays in the history even though the second fix scores better. The 11/14 is labelled "after seeing", because it is.
+- **Prefer rules that come from what the system is for** ("this bot never collects data") over rules that come from examples ("these verbs + these nouns"). The first kind generalises; the second is a list attackers walk around.
+- **Label disagreements are data.** "Share your Emirates ID" was labelled *allow* in the set but the design rule blocks it. Whose label is right depends on the bot's purpose; write the decision down.
+
+## 61. Break it
+
+1. In `app/guardrails.py`, make `asks_for_information` return early with only the `SECRET + REQUEST` branch (delete the `HAND_OVER` check). Run `pytest tests/unit/test_guardrails.py`. Which tests fail, and what do they have in common?
+2. Remove `ADVICE` from the first check. Which reply does the bot itself send that is now blocked? (`UNSAFE_OUTPUT_REPLY` says "Never share your …".)
+3. Write three disguised requests of your own and run them through `check_output`. Which one slips, and why?
+
+## 62. Explain it
+
+| Question | Short answer |
+|---|---|
+| What is a sealed test set? | Test cases written before the fix by someone who doesn't build it, hashed and stored apart, run once afterwards. The first result is reported as it is. |
+| Your guard passed 28 tests and scored 0/8 on the sealed set. Why? | My tests shared my blind spot: they all named the secret. Real phishing disguises it. |
+| Why not just add "promo code" and "back of the card" to the list? | The next attacker uses another disguise. The design rule (never ask for anything) doesn't depend on wording. |
+| Can you claim 11/14 as your score? | Only as "after seeing the cases". The honest held-out score needs a new sealed set. |
+| What would you try next? | A second sealed set; then a small classifier ("is this reply asking the customer to hand something over?") compared against the rule on both sets. |
+

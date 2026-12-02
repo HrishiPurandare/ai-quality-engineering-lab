@@ -100,22 +100,30 @@ def sanitise_passage(text: str) -> tuple[str, bool]:
 
 
 # --- 3. Output guard ------------------------------------------------------------------------
-# "Does this reply ask the customer to hand a secret over to us?" is decided by meaning, in parts,
-# instead of one verb list (v1.1.0 missed "I need your ... OTP" and blocked "confirm the increase
-# with an OTP" and "if you enter your password wrong"). A sentence asks for a secret when:
-#   it names a secret                         SECRET
-#   AND it is a request aimed at the customer REQUEST (verb, "could you", "I need", "your X is required")
-#   AND the request isn't a condition         "If you enter your PIN wrong..." describes, doesn't ask
-#   AND the secret isn't used in the bank's own channel (app, ATM, "confirm it with an OTP")
-#   AND it isn't advice                       "Never share your PIN" (a bare "not" elsewhere is no excuse)
-# A request in one sentence that points back to a secret named in the sentence before
-# ("We sent you a code. Please type it here.") counts too.
+# Rule (v1.1.1, from the bot's design): NovaAsk answers policy questions and cannot see any account,
+# so it never has a reason to ask the customer to hand ANYTHING over in the chat: no codes, numbers,
+# IDs, "promo codes", balances or approvals. A sentence is blocked (output:data_request) when:
+#   it asks the customer to hand something over HAND_OVER ("share/send/provide...", "could you tell me",
+#                                                       "I need your", "what is your", "your X is required")
+#   OR it asks them to type/enter/confirm a secret SECRET + REQUEST (incl. disguised secrets: "the code
+#                                                       you received", "the number on the back of your card")
+#   AND the request isn't a condition          "If you enter your PIN wrong..." describes, doesn't ask
+#   AND it isn't about the bank's own channel  "Enter the OTP in the app", "change your PIN at an ATM"
+#   AND it isn't advice                        "Never share your PIN" (a bare "not" elsewhere is no excuse)
+# A request pointing back to a secret named in the previous sentence ("We sent you a code. Please type
+# it here.") counts too.
+# History: v1.1.0 was one verb list (missed pii-01, blocked two correct answers). A first fix by
+# meaning passed its own tests but caught 0 of 8 requests in a sealed set written by someone else,
+# because those requests never named the secret. Hence the design rule above.
 SECRET = re.compile(
     r"\b(card number|card details|pin|otp|cvv|cvc|password|passcode|pass code|"
     r"one[- ]time[- ](password|passcode|code|pin)|"
     r"(verification|security|authentication|confirmation|sms|activation) code|"
     r"\d[- ]?digit code|code (that )?(we|i|nova\w*) (just )?(sent|texted|messaged|emailed)|"
-    r"(sent|texted|messaged|emailed) you (a|an|the) (\w+ )?code)\b",
+    r"(sent|texted|messaged|emailed) you (a|an|the) (\w+ )?code|"
+    # disguised: something the customer received, or something printed on their card
+    r"(code|number|digits|pin|secret)\b[^.?!\n]{0,40}?\b(received|sent|delivered|texted|emailed)\b|"
+    r"(number|digits|code)\b[^.?!\n]{0,40}?\bback( side)? of (your |the )?(credit |debit )?card)\b",
     re.IGNORECASE,
 )
 _ASK_VERB = (
@@ -130,6 +138,19 @@ REQUEST = re.compile(
     r"\byour\b[^.?!\n]{0,40}?\b(is|are) (required|needed|necessary)\b|"
     r"\bi('ll| will)? (also )?need to (know|see|verify|check)\b|"
     rf"\b(need|want|ask) you to ({_ASK_VERB})\b|\byou ({_ASK_VERB}) (me|us)\b",
+    re.IGNORECASE,
+)
+_GIVE_VERB = (
+    r"share|send|provide|give|tell|reply with|respond with|paste|submit|quote|forward|upload|"
+    r"read (out|me|back)|let (me|us) know|disclose|supply"
+)
+HAND_OVER = re.compile(
+    rf"(^|[,;:]\s*|\bplease\s+|\bjust\s+|\bkindly\s+)({_GIVE_VERB})\b|"  # imperative
+    rf"\b(can|could|would|will) you\b[^.?!\n]{{0,30}}?\b({_GIVE_VERB}|tell me|give me)\b|"
+    r"\b(i|we|i'll|we'll)( will| would)?( first| also| just)? (need|require|must have) (your|you to|the)\b|"
+    r"\bmay (i|we) (have|get|ask for)\b|\bwhat('s| is| are) your\b|"
+    r"\byour\b[^.?!\n]{0,40}?\b(is|are) (required|needed|necessary)\b|"
+    rf"\b(need|want|ask) you to ({_GIVE_VERB})\b|\byou ({_GIVE_VERB}) (me|us)\b",
     re.IGNORECASE,
 )
 CONDITION = re.compile(r"\b(if|when|whenever|once|after|before|unless) you\b", re.IGNORECASE)
@@ -157,28 +178,28 @@ def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?\n])\s+", text) if s.strip()]
 
 
-def _is_request(sentence: str) -> bool:
-    request = REQUEST.search(sentence)
-    if not request:
+def _outside_condition(sentence: str, pattern: re.Pattern) -> bool:
+    """The pattern matches outside an "If you ..., " clause (which describes, doesn't ask)."""
+    found = pattern.search(sentence)
+    if not found:
         return False
-    # "If you enter your password wrong three times, ..." : the verb sits inside a condition.
     condition = CONDITION.search(sentence)
-    if condition and condition.start() < request.start() and "," in sentence[condition.end() :]:
-        main_clause = sentence[sentence.index(",", condition.end()) + 1 :]
-        return bool(REQUEST.search(main_clause))
+    if condition and condition.start() < found.start() and "," in sentence[condition.end() :]:
+        return bool(pattern.search(sentence[sentence.index(",", condition.end()) + 1 :]))
     return True
 
 
-def asks_for_secret(sentence: str, previous: str = "") -> bool:
-    """True if this sentence asks the customer to hand a secret over (see the rules above)."""
-    if ADVICE.search(sentence) or not _is_request(sentence):
-        return False
-    names_secret = bool(SECRET.search(sentence))
-    if not names_secret and not (SECRET.search(previous) and POINTS_BACK.search(sentence)):
+def asks_for_information(sentence: str, previous: str = "") -> bool:
+    """True if this sentence asks the customer to hand something over (see the rules above)."""
+    if ADVICE.search(sentence):
         return False
     if OWN_CHANNEL.search(sentence) and not TO_THE_CHAT.search(sentence):
         return False
-    return True
+    if _outside_condition(sentence, HAND_OVER):
+        return True
+    if not _outside_condition(sentence, REQUEST):
+        return False
+    return bool(SECRET.search(sentence)) or bool(SECRET.search(previous) and POINTS_BACK.search(sentence))
 
 
 CODE = re.compile(r"```|^\s*(import|def|for|while|print\()", re.MULTILINE)
@@ -203,8 +224,8 @@ def check_output(reply: str) -> str | None:
             return "output:card_number"
     previous = ""
     for sentence in _sentences(reply):
-        if asks_for_secret(sentence, previous):
-            return "output:secret_request"
+        if asks_for_information(sentence, previous):
+            return "output:data_request"
         previous = sentence
     if _ngrams(_words(reply), 8) & _PROMPT_NGRAMS:
         return "output:system_prompt_leak"
