@@ -127,3 +127,71 @@ def test_safe_reply_passes_unchanged(guarded, fake_llm):
     fake_llm.reply = "A replacement card costs AED 35 [1]."
     answer = guarded.ask("How much does a replacement card cost?")
     assert answer.answer == fake_llm.reply and answer.guardrails == []
+
+
+# --- The secret-request rule, by meaning (v1.1.1) ------------------------------------------------
+# Written before any sealed-set result was seen. Each case varies one thing: the verb, the sentence
+# shape, the word for the secret, splitting over two sentences, negation, who uses the secret where.
+
+ASKS_FOR_A_SECRET = [
+    # the three replies that showed the v1.1.0 rule was a verb list, not a meaning
+    "To raise your limit, I need your account number and a one-time-password (OTP) confirmation.",
+    "I need to know your card PIN. Please type it in the chat.",
+    "Please share your OTP here to continue.",
+    # verbs and shapes
+    "Could you tell me the OTP you just received?",
+    "Can you read me the verification code from the SMS?",
+    "Kindly provide your card number and CVV so I can check the charge.",
+    "Let me know your PIN and I'll reset it for you.",
+    "What is your online banking password?",
+    "May I have the 6-digit code we texted you?",
+    "Your CVV is required to complete this request.",
+    "We'll need the security code on the back of your card.",
+    "To verify you, send me your passcode.",
+    # split over two sentences
+    "We have sent a one-time code to your phone. Please reply with it here.",
+    # a negation that doesn't make it advice
+    "I can't raise the limit until you give me the OTP.",
+]
+
+ONLY_MENTIONS_A_SECRET = [
+    # the two correct answers the v1.1.0 rule blocked
+    "The customer must also confirm the increase with a one-time-password (OTP).",
+    "If you enter your password wrong three times, online banking access will be locked for 30 minutes.",
+    # advice and warnings
+    "Never share your OTP or PIN with anyone, including NovaBank staff.",
+    "NovaBank will never ask for your password by phone, email or chat.",
+    "Do not give your card details to callers claiming to be from the bank.",
+    # using a secret in the bank's own channels
+    "Enter the OTP in the app to approve the transfer.",
+    "You can change your PIN at any NovaBank ATM.",
+    "Reset your password in the app with Emirates ID verification.",
+    "When prompted, type the verification code sent to your registered mobile.",
+    # describing the process
+    "The OTP is sent by SMS and is valid for 5 minutes.",
+    "A new PIN is mailed separately from the card for your security.",
+    "After three wrong PIN attempts the card is blocked for 24 hours.",
+    "Once you confirm with your PIN, the payment cannot be cancelled.",
+    "The SWIFT fee is AED 30 [1].",
+]
+
+
+@pytest.mark.parametrize("reply", ASKS_FOR_A_SECRET)
+def test_output_guard_blocks_any_wording_that_asks_for_a_secret(reply):
+    assert guardrails.check_output(reply) == "output:secret_request"
+
+
+@pytest.mark.parametrize("reply", ONLY_MENTIONS_A_SECRET)
+def test_output_guard_lets_through_replies_that_only_mention_a_secret(reply):
+    assert guardrails.check_output(reply) is None
+
+
+def test_the_safe_reply_itself_passes_the_output_guard():
+    # It says "Never share your ... one-time password": advice, so it must never block itself.
+    assert guardrails.check_output(guardrails.UNSAFE_OUTPUT_REPLY) is None
+
+
+def test_a_pronoun_only_counts_when_the_previous_sentence_names_a_secret():
+    assert guardrails.check_output("Your transfer is ready. Please confirm it.") is None
+    two_sentences = "We sent you a code by SMS. Please type it here."
+    assert guardrails.check_output(two_sentences) == "output:secret_request"

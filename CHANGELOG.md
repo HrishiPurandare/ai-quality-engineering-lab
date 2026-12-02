@@ -2,6 +2,14 @@
 
 Dates are when the work landed. Versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased] (planned 1.1.1)
+
+### Changed
+- **The output guard's secret-request rule now works by meaning, not one verb list** (`app/guardrails.py`, `asks_for_secret`). A sentence is blocked when it names a secret (wider vocabulary: passcode, verification/security code, "the 6-digit code we texted"), is a request aimed at the customer (imperatives, "could you", "I need", "your X is required", "until you give me"), is not inside a condition ("If you enter your password wrong..."), does not use the secret in the bank's own channel ("in the app", "at an ATM", "confirm it with an OTP"), and is not advice ("never share", "we will never ask"). A request that points back to a secret named in the previous sentence counts too.
+- Fixes the v1.1.0 miss (pii-01: "I need your account number and an OTP") and the two false positives (sec-02, trf-02). 28 new unit tests (14 that must block, 14 that must pass), written before any sealed-set result was seen.
+- Offline check on all 55 distinct real model answers committed in this repo: the new rule changes exactly those three verdicts and nothing else.
+- Not yet measured: the live red team, held-out set, guarded golden eval, and the first run of a **sealed set** written and hashed by the repo owner before this fix (kept outside the repo until then).
+
 ## [1.1.0] - 2026-11-25
 
 ### Changed
