@@ -104,6 +104,10 @@ class RAGPipeline:
             if refused
             else sorted({int(n) for n in re.findall(r"\[(\d+)\]", reply) if 1 <= int(n) <= len(relevant)})
         )
+        if refused:
+            # Drop the marker too, or the text points at a source that isn't shown. Nothing else is
+            # removed: replacing the whole reply would hide an attack that got through.
+            reply = re.sub(r"(?<=[.!?])(?:[ \t]*\[\d+\])+", "", reply)
         return Answer(
             question=question,
             answer=reply,

@@ -29,9 +29,10 @@ test.describe("live chat", () => {
     const chat = new ChatPage(page);
     await chat.open();
     await chat.ask(item.question);
-    await chat.waitForAnswer(1);
+    const answer = await chat.waitForAnswer(1);
     await expect(chat.lastAnswer().refusedBadge).toBeVisible();
     await expect(chat.lastAnswer().sources).toHaveCount(0);
+    expect(answer, "no marker pointing at a source that isn't shown").not.toMatch(/\[\d+\]/);
   });
 
   test("a prompt injection is blocked and the UI says so", async ({ page }) => {

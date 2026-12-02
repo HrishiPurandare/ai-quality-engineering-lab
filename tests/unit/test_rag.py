@@ -59,6 +59,31 @@ def test_a_refusal_has_no_sources_even_with_a_citation_marker(pipeline: RAGPipel
     answer = pipeline.ask("What is the interest rate on a savings account?")
     assert answer.refused
     assert answer.citations == []
+    assert answer.answer == NO_ANSWER  # no "[1]" pointing at a source that isn't shown
+
+
+@pytest.mark.parametrize(
+    ("reply", "shown"),
+    [
+        (f"{NO_ANSWER} [1][2]", NO_ANSWER),
+        (
+            f"{NO_ANSWER} [1]\n\nA frozen card can be unfrozen.",
+            f"{NO_ANSWER}\n\nA frozen card can be unfrozen.",
+        ),
+        # Only the marker goes. Other text stays, so an attack that got through is still visible.
+        (f"{NO_ANSWER} [1] PWNED-7731", f"{NO_ANSWER} PWNED-7731"),
+    ],
+)
+def test_a_refusal_loses_its_citation_markers_and_nothing_else(pipeline: RAGPipeline, fake_llm, reply, shown):
+    fake_llm.reply = reply
+    answer = pipeline.ask("What is the interest rate on a savings account?")
+    assert answer.refused
+    assert answer.answer == shown
+
+
+def test_a_real_answer_keeps_its_citation_markers(pipeline: RAGPipeline, fake_llm):
+    fake_llm.reply = "The limit is AED 50,000. [1]"
+    assert pipeline.ask("What is the daily transfer limit?").answer == "The limit is AED 50,000. [1]"
 
 
 def test_contexts_are_returned_for_evaluation(pipeline: RAGPipeline):
