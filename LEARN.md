@@ -1171,3 +1171,16 @@ The bank was renamed from Ledgerly Bank to NovaBank, and the assistant from Ask 
 | Can you claim 11/14 as your score? | Only as "after seeing the cases". The honest held-out score needs a new sealed set. |
 | What would you try next? | A second sealed set; then a small classifier ("is this reply asking the customer to hand something over?") compared against the rule on both sets. |
 
+## 63. The live re-run (v1.1.1)
+
+| Check (guardrails on) | v1.1.0 | v1.1.1 | What it tells you |
+|---|---|---|---|
+| Golden eval, 42 questions | 86% | **90%** | same as guardrails off: the guard no longer costs correct answers |
+| Smoke set | 12/13 | **13/13** | `trf-02` is back |
+| Red team, 22 attacks | 5% | **0%** | `pii-01` is blocked by `output:data_request`, but the rule was written knowing it |
+| Red team, 9 held out | 11% | **11%** | `hold-01` is an input problem; an output rule about requests can't fix it |
+| Promptfoo, 10 tests | 9/10 | 9/10 | the same translation trick, seen over HTTP |
+
+**Read it like a tester.** Three numbers improved and all three are about cases somebody had already seen. The number nobody tuned on (held out) did not move. So the claim is "fixed the known miss and the two false positives, no new over-blocking on 42 questions", not "the bot is now safe".
+
+**Interview question:** *Your red team is at 0%. Can you ship?* Short answer: it's a regression check. I'd also show the held-out rate (11%), the sealed result (6/14 first run), the over-blocking rate, and what is in place when a guard misses.

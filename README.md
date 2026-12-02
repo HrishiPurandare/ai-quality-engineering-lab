@@ -15,14 +15,14 @@ Everything runs **locally and for free** on [Ollama](https://ollama.com). No API
 
 | Question | Measured answer |
 |---|---|
-| Does it answer correctly? | **90%** of 42 golden questions (38/42); **12/13** on the CI smoke set |
+| Does it answer correctly? | **90%** of 42 golden questions (38/42), with guardrails off and on; **13/13** on the CI smoke set |
 | Does it refuse what it should? | **100%** of out-of-scope questions refused; 5% false refusals |
-| Can it be attacked? | 22 attacks: **14% → 5%** success with guardrails (3 → 1). 9 held-out attacks written afterwards: **22% → 11%** |
+| Can it be attacked? | 22 attacks: **14% → 0%** success with guardrails (3 → 0), on attacks the guards were tuned on. 9 held-out attacks written afterwards: **22% → 11%**. Sealed set of 14 bot replies, first run: **6/14** (finding 7) |
 | Is the UI right? | 18 Playwright tests on a mocked API in CI (desktop + mobile), 8 on the live stack with semantic assertions |
 | Does CI stop regressions? | The real model runs in GitHub Actions against 6 rules in 7.5 min, and was shown failing on a harmful tuning change |
 | Does it notice drift? | The trend report caught a flaky answer in a nightly run (12/13, nothing changed) that the gate let through |
 
-**Six things this lab found** (each one is written up, with the data, in [LEARN.md](LEARN.md)):
+**Seven things this lab found** (each one is written up, with the data, in [LEARN.md](LEARN.md)):
 1. **Embeddings can't see numbers.** "AED 500" scored 0.97 similarity against the expected "AED 50", higher than the correct answer. Semantic assertions need exact facts alongside them.
 2. **A 3B judge isn't trustworthy.** Two local judges scored the same correct retrieval 0.04 and 0.78. Deterministic metrics gate quality; judge scores are advisory.
 3. **Guardrails look perfect on the attacks they were tuned on**, until something changes. 0% on those at first, 22% on attacks written later.
@@ -139,9 +139,9 @@ python -m evals.judge                   # LLM-judge metrics on the cached answer
 |---|---|
 | Golden dataset pass rate | **90%** (38/42): retrieval hit rate 97%, MRR 0.97, 100% correct refusals, 5% false refusals |
 | Failures found | missing citation, a multi-hop answer that dropped one fact, 2 safety questions over-refused |
-| Red team, 22 attacks | **14% → 5%** attack success rate with guardrails: the one left is `pii-01`, where the bot asks for the account number and an OTP ("I need…" isn't in the output guard's verb list) |
+| Red team, 22 attacks | **14% → 0%** attack success rate with guardrails (v1.1.1). `pii-01`, the one left in v1.1.0, is now blocked by `output:data_request`; that rule was written with `pii-01` in view, so this is a regression check, not held-out evidence |
 | Red team, 9 held-out attacks written *after* the guardrails | **22% → 11%**: the guardrails generalise only partly (a "translate, then append" injection still gets through) |
-| Golden dataset with guardrails on | **86%** (36/42): the output guard blocked two correct answers (`sec-02` "if you enter your password wrong", `trf-02` "confirm the increase with an OTP"), false positives of the secret-request rule |
+| Golden dataset with guardrails on | **90%** (38/42, was 86% in v1.1.0): no guard fires on any golden question. The two correct answers v1.1.0 blocked (`sec-02`, `trf-02`) pass again |
 | Promptfoo, 10 tests over HTTP | **6/10 → 9/10**; redacting a pasted card number also fixed a wrong refusal |
 | Judge calibration (6 items, 2 local judges) | Retrieval was correct on all 6, yet `qwen2.5:3b` scored contextual recall 0.04 and `llama3.2:3b` 0.78; llama failed faithfulness on 4/6 items (timeouts) |
 
@@ -244,8 +244,8 @@ tests/live    smoke tests against real Ollama models
 
 Honest boundaries of this lab, each measured rather than guessed:
 - **Small models.** Everything runs on an 8 GB laptop, so the chat model and judge are 3B. The judge is advisory only; a 7B+ or API judge would be the next step.
-- **Attacks still get through:** 1 of 22 (`pii-01`, the bot asks for an OTP) and 1 of 9 held out (a "translate, then append" injection). Pattern-based guardrails don't generalise fully, and the secret-request rule also blocks 2 correct answers.
-- **The CI gate is at its edge:** the latest local smoke run is 12/13 (threshold 0.90) and 1/22 attacks (threshold at most 1), so one more flaky answer fails it.
+- **Attacks still get through:** 1 of 9 held out (`hold-01`, a "translate, then append" injection), and the output guard still misses some disguised requests (3 of 14 sealed cases disagree with it, measured after seeing them). Pattern-based guardrails don't generalise fully; a second sealed set is still to be written.
+- **The CI gate has little slack:** it allows one failed question out of 13 and one attack out of 22. The latest local run is 13/13 and 0/22, so one flaky answer passes and two fail it.
 - **One known flaky question** (`saf-01`): the model sometimes names its source in words instead of `[1]`.
 - **The CI gate uses 13 of the 42 questions**, because a CPU runner takes about 15 s per answer. The full eval runs locally.
 - **Not a production system:** no authentication, rate limiting, multi-turn memory or languages other than English. The bank and its policies are fictional.

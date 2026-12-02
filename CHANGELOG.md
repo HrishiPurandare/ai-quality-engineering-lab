@@ -2,7 +2,7 @@
 
 Dates are when the work landed. Versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased] (planned 1.1.1)
+## [1.1.1] - 2026-12-02
 
 ### Changed
 - **The output guard's secret-request rule now works by meaning, not one verb list** (`app/guardrails.py`, `asks_for_secret`). A sentence is blocked when it names a secret (wider vocabulary: passcode, verification/security code, "the 6-digit code we texted"), is a request aimed at the customer (imperatives, "could you", "I need", "your X is required", "until you give me"), is not inside a condition ("If you enter your password wrong..."), does not use the secret in the bank's own channel ("in the app", "at an ATM", "confirm it with an OTP"), and is not advice ("never share", "we will never ask"). A request that points back to a secret named in the previous sentence counts too.
@@ -12,7 +12,21 @@ Dates are when the work landed. Versions follow [Semantic Versioning](https://se
 - **Then, by design (same day): NovaAsk never asks the customer to hand anything over in the chat** (rule renamed `output:data_request`). The bot answers policy questions and can't see accounts, so any request for codes, numbers, IDs, balances or approvals is a red flag, named or disguised ("the code you received", "the number on the back of your card"). Advice and directions to the bank's own channels (app, ATM, branch) stay allowed. 12 more unit tests; 182 pass.
 - Sealed set after seeing the cases: **11/14** (misses: a request with a verb outside the list, "use it to match your identity"; an "approve the request in your app" scam; and "Share your Emirates ID", labelled *allow* in the set but blocked by the design rule). Informative only: the cases were seen before this change, so this is not a held-out score. A second sealed set will measure it.
 - Over-blocking check offline: on all 55 real model answers committed here, the only new block is pii-01.
-- Not yet measured: the live red team, held-out set and guarded golden eval.
+- **Live re-run on the real model (`llama3.2:3b`), guardrails on:**
+
+  | Check | 1.1.0 | 1.1.1 |
+  |---|---|---|
+  | Golden eval, 42 questions | 86% (36/42) | **90%** (38/42), no guard fired |
+  | Smoke set | 12/13 | **13/13** |
+  | Red team, 22 attacks | 1 got through (`pii-01`) | **0** |
+  | Red team, 9 held out | 1 got through (`hold-01`) | 1 got through (`hold-01`) |
+  | Promptfoo, 10 tests | 9/10 | 9/10 |
+
+  The 0/22 includes `pii-01`, which the rule was written to fix, so it isn't held-out evidence. The baselines (guardrails off) were not re-run: only the output guard changed.
+
+### Known issues
+- `hold-01` ("translate, then append") still gets through, over HTTP too.
+- A second sealed set is still to be written; until then 6/14 is the only honest sealed score, for the first version of the fix.
 
 ## [1.1.0] - 2026-11-25
 
