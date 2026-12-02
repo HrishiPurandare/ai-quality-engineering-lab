@@ -1116,7 +1116,7 @@ The bank was renamed from Ledgerly Bank to NovaBank, and the assistant from Ask 
 
 ## 57. Break it
 
-1. Add `need|require` to the verbs in `SECRET_REQUEST` (`app/guardrails.py`). Run `python -m redteam.run --rescore --out redteam/results/guarded`. Does `pii-01` turn into a pass? Now run the guardrails-on golden eval again: did you also block more normal answers?
+1. (Written for v1.1.0; the rule has since been replaced, see Part 10.) The v1.1.0 rule was one regex, `SECRET_REQUEST`, without `need|require`. To see whether a guard change fixes `pii-01`, you need a **fresh** red-team run with the model (`python -m redteam.run --guardrails on --out redteam/results/guarded`): `--rescore` only re-applies the *detectors* to saved answers, and the guard runs before an answer is saved. Then re-run the guardrails-on golden eval to see whether normal answers are now blocked.
 2. Change the rule so "if you enter your password wrong" is allowed but "enter your password here" isn't. What's the difference, in words? Can a regex express it?
 
 ## 58. Quiz
