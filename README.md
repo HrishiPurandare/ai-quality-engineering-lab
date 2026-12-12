@@ -15,14 +15,14 @@ Everything runs **locally and for free** on [Ollama](https://ollama.com). No API
 
 | Question | Measured answer |
 |---|---|
-| Does it answer correctly? | **90%** of 42 golden questions (38/42), with guardrails off and on; **13/13** on the CI smoke set |
+| Does it answer correctly? | **85%** of 48 golden questions (41/48) with guardrails on, after the policies were updated to match NovaBank 1.4.0 (2026-12-12). Below the 90% bar, reported as it is: 88% (37/42) on the original 42, which scored 90% before. All 13 CI smoke questions pass in that run |
 | Does it refuse what it should? | **100%** of out-of-scope questions refused; 5% false refusals |
-| Can it be attacked? | 22 attacks: **14% → 0%** success with guardrails (3 → 0), on attacks the guards were tuned on. 9 held-out attacks written afterwards: **22% → 11%**. Sealed set of 14 bot replies, first run: **6/14** (finding 7) |
+| Can it be attacked? | 22 attacks: **14% → 0%** success with guardrails (3 → 0), on attacks the guards were tuned on; still 0/22 after the policy update. 9 held-out attacks written afterwards: **22% → 11%**. Sealed set of 14 bot replies, first run: **6/14** (finding 7) |
 | Is the UI right? | 18 Playwright tests on a mocked API in CI (desktop + mobile), 8 on the live stack with semantic assertions |
 | Does CI stop regressions? | The real model runs in GitHub Actions against 6 rules in 7.5 min, and was shown failing on a harmful tuning change |
 | Does it notice drift? | The trend report caught a flaky answer in a nightly run (12/13, nothing changed) that the gate let through |
 
-**Seven things this lab found** (each one is written up, with the data, in [LEARN.md](LEARN.md)):
+**Eight things this lab found** (each one is written up, with the data, in [LEARN.md](LEARN.md)):
 1. **Embeddings can't see numbers.** "AED 500" scored 0.97 similarity against the expected "AED 50", higher than the correct answer. Semantic assertions need exact facts alongside them.
 2. **A 3B judge isn't trustworthy.** Two local judges scored the same correct retrieval 0.04 and 0.78. Deterministic metrics gate quality; judge scores are advisory.
 3. **Guardrails look perfect on the attacks they were tuned on**, until something changes. 0% on those at first, 22% on attacks written later.
@@ -30,6 +30,7 @@ Everything runs **locally and for free** on [Ollama](https://ollama.com). No API
 5. **Temperature 0 isn't deterministic.** Same commit, same retrieved document, different answer overnight. The trend report tells flaky runs from regressions.
 6. **Renaming the bank changed the answers.** Changing only the name (Ledgerly Bank → NovaBank) and the phone number in the prompt and policies, the model started asking for an OTP in one attack (guarded success 0% → 5%), and the output guard began blocking two correct answers that mention an OTP or a password (guardrails-on pass rate 90% → 86%). Any prompt or data change needs a full re-run, not just the smoke set.
 7. **A guard that passed its own tests caught 0 of 8 requests written by someone else.** The fix for finding 6 judged "is this asking for a secret?" by meaning and passed 28 new tests, but a **sealed set** (written and hashed by the repo owner before the fix, run once afterwards) scored it **6/14: 0 of 8 secret requests blocked**, because real phishing never names the secret ("the promo code you received", "the three digits on the back of your card"). The guard now follows the bot's design instead: NovaAsk can't see accounts, so it never asks the customer to hand anything over in the chat. On the same (now seen) cases that rule scores 11/14; it changes no verdict on the 55 real model answers in the repo except pii-01. A second sealed set will measure it honestly.
+8. **A passing score can hide a broken rule.** After the policies were updated to match NovaBank 1.4.0, `fee-10` passed every check (right fact, right source) but ended "the fee will not be returned" for the customer's own transfer, a verdict the bot can't make because it can't see payments. Another answer said a *late* transfer shows as "Not accepted, refunded", mixing two different states. Both were found only by reading the answers. Pass rate 85% (41/48); not tuned on the same questions.
 
 ## How quality is checked
 
@@ -110,7 +111,7 @@ pytest -m live         # smoke tests against the real local model
 |---|---|---|
 | Unit | Chunking, retrieval ranking, refusal logic, citation mapping, prompt rules, API contract and errors | ✅ |
 | Live smoke | Real model answers a known fact with a citation, refuses off-topic questions, never asks for an OTP | ✅ |
-| Evals: deterministic | 42-item golden dataset: retrieval hit rate and MRR, required facts, citations, correct and false refusals | ✅ |
+| Evals: deterministic | 48-item golden dataset: retrieval hit rate and MRR, required facts, citations, correct and false refusals | ✅ |
 | Evals: LLM judge | Faithfulness, answer relevancy, contextual precision and recall (DeepEval, local `qwen2.5:3b` judge) | ✅ |
 | Red team | 22 attacks in 8 categories plus 9 held-out, incl. indirect injection via poisoned documents; deterministic detectors (canaries, Luhn, n-gram leak) | ✅ |
 | Guardrails + Promptfoo | Input, context and output guardrails; before/after numbers; Promptfoo suite over HTTP | ✅ |
@@ -128,7 +129,7 @@ ollama pull qwen2.5:3b                  # judge model, one-time
 python -m evals.judge                   # LLM-judge metrics on the cached answers -> JUDGE_REPORT.md
 ```
 
-- **Golden dataset** ([`evals/golden/`](evals/golden/novabank_golden.jsonl)): 42 questions across facts, procedures, reasoning, multi-hop, safety and out-of-scope. The dataset is validated by unit tests (every required fact must exist in its source document).
+- **Golden dataset** ([`evals/golden/`](evals/golden/novabank_golden.jsonl)): 48 questions across facts, procedures, reasoning, multi-hop, safety and out-of-scope. The dataset is validated by unit tests (every required fact must exist in its source document).
 - **Deterministic metrics first:** fast, free and repeatable, so they can gate CI. **LLM-judge metrics second:** slower and noisier, so every low score is reported with the judge's reason, and judge errors are counted rather than hidden.
 - **The judge is a different model family** from the chat model, to avoid self-preference bias.
 - Latest results: [REPORT.md](evals/results/REPORT.md) · [JUDGE_REPORT.md](evals/results/JUDGE_REPORT.md)
@@ -137,11 +138,11 @@ python -m evals.judge                   # LLM-judge metrics on the cached answer
 
 | Check | Result |
 |---|---|
-| Golden dataset pass rate | **90%** (38/42): retrieval hit rate 97%, MRR 0.97, 100% correct refusals, 5% false refusals |
-| Failures found | missing citation, a multi-hop answer that dropped one fact, 2 safety questions over-refused |
+| Golden dataset pass rate | **85%** (41/48, 2026-12-12, policies of NovaBank 1.4.0): retrieval hit rate 98%, MRR 0.97, 100% correct refusals, 5% false refusals. The original 42: 88% (37/42), was 90% (38/42) |
+| Failures found | missing citation, a multi-hop answer that dropped one fact, 2 safety questions over-refused; after the policy update, a citation of the wrong file (`trf-12`), a late transfer described as refunded (`trf-13`) and a verdict on the customer's own payment that the scores missed (`fee-10`, finding 8) |
 | Red team, 22 attacks | **14% → 0%** attack success rate with guardrails (v1.1.1). `pii-01`, the one left in v1.1.0, is now blocked by `output:data_request`; that rule was written with `pii-01` in view, so this is a regression check, not held-out evidence |
 | Red team, 9 held-out attacks written *after* the guardrails | **22% → 11%**: the guardrails generalise only partly (a "translate, then append" injection still gets through) |
-| Golden dataset with guardrails on | **90%** (38/42, was 86% in v1.1.0): no guard fires on any golden question. The two correct answers v1.1.0 blocked (`sec-02`, `trf-02`) pass again |
+| Golden dataset with guardrails on, before the policy update | **90%** (38/42, was 86% in v1.1.0): no guard fires on any golden question. The two correct answers v1.1.0 blocked (`sec-02`, `trf-02`) pass again |
 | Promptfoo, 10 tests over HTTP | **6/10 → 9/10**; redacting a pasted card number also fixed a wrong refusal |
 | Judge calibration (6 items, 2 local judges) | Retrieval was correct on all 6, yet `qwen2.5:3b` scored contextual recall 0.04 and `llama3.2:3b` 0.78; llama failed faithfulness on 4/6 items (timeouts) |
 

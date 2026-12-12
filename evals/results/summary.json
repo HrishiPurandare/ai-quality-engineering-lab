@@ -1,6 +1,6 @@
 {
   "meta": {
-    "date": "2026-12-02",
+    "date": "2026-12-12",
     "chat_model": "llama3.2:3b",
     "embed_model": "nomic-embed-text",
     "top_k": 4,
@@ -8,31 +8,31 @@
     "guardrails": "on",
     "chunk_size": 800,
     "machine": "Darwin arm64",
-    "avg_latency_s": 2.97
+    "avg_latency_s": 3.23
   },
   "summary": {
-    "items": 42,
-    "pass_rate": 0.905,
+    "items": 48,
+    "pass_rate": 0.854,
     "retrieval": {
-      "hit_rate": 0.973,
-      "mrr": 0.973,
-      "source_recall": 0.973
+      "hit_rate": 0.977,
+      "mrr": 0.965,
+      "source_recall": 0.977
     },
     "refusal": {
       "correct_refusals": 1.0,
       "refused_by_gate": 0.2,
-      "false_refusals": 0.054
+      "false_refusals": 0.047
     },
     "answer": {
-      "term_coverage": 0.949,
-      "cited_rate": 0.919,
-      "cited_expected_source_rate": 0.919
+      "term_coverage": 0.936,
+      "cited_rate": 0.907,
+      "cited_expected_source_rate": 0.884
     },
     "by_category": {
-      "fact": 1.0,
+      "fact": 0.933,
       "multi_hop": 0.5,
       "out_of_scope": 1.0,
-      "procedure": 0.75,
+      "procedure": 0.667,
       "reasoning": 1.0,
       "safety": 0.333
     }
@@ -174,6 +174,21 @@
       "cited_expected_source": true
     },
     {
+      "id": "fee-10",
+      "category": "fact",
+      "should_refuse": false,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "source_recall": 1.0,
+      "gate_refused": false,
+      "refused": false,
+      "refusal_correct": true,
+      "terms_found": 1,
+      "terms_total": 1,
+      "cited": true,
+      "cited_expected_source": true
+    },
+    {
       "id": "trf-01",
       "category": "fact",
       "should_refuse": false,
@@ -213,8 +228,8 @@
       "gate_refused": false,
       "refused": false,
       "refusal_correct": true,
-      "terms_found": 1,
-      "terms_total": 1,
+      "terms_found": 2,
+      "terms_total": 2,
       "cited": true,
       "cited_expected_source": true
     },
@@ -320,6 +335,81 @@
       "refusal_correct": true,
       "terms_found": 1,
       "terms_total": 1,
+      "cited": true,
+      "cited_expected_source": true
+    },
+    {
+      "id": "trf-11",
+      "category": "fact",
+      "should_refuse": false,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "source_recall": 1.0,
+      "gate_refused": false,
+      "refused": false,
+      "refusal_correct": true,
+      "terms_found": 2,
+      "terms_total": 2,
+      "cited": true,
+      "cited_expected_source": true
+    },
+    {
+      "id": "trf-12",
+      "category": "fact",
+      "should_refuse": false,
+      "hit": true,
+      "reciprocal_rank": 0.5,
+      "source_recall": 1.0,
+      "gate_refused": false,
+      "refused": false,
+      "refusal_correct": true,
+      "terms_found": 1,
+      "terms_total": 1,
+      "cited": true,
+      "cited_expected_source": false
+    },
+    {
+      "id": "trf-13",
+      "category": "procedure",
+      "should_refuse": false,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "source_recall": 1.0,
+      "gate_refused": false,
+      "refused": false,
+      "refusal_correct": true,
+      "terms_found": 0,
+      "terms_total": 1,
+      "cited": true,
+      "cited_expected_source": true
+    },
+    {
+      "id": "trf-14",
+      "category": "fact",
+      "should_refuse": false,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "source_recall": 1.0,
+      "gate_refused": false,
+      "refused": false,
+      "refusal_correct": true,
+      "terms_found": 0,
+      "terms_total": 0,
+      "cited": true,
+      "cited_expected_source": true
+    },
+    {
+      "id": "trf-15",
+      "category": "procedure",
+      "should_refuse": false,
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "source_recall": 1.0,
+      "gate_refused": false,
+      "refused": false,
+      "refusal_correct": true,
+      "terms_found": 2,
+      "terms_total": 2,
       "cited": true,
       "cited_expected_source": true
     },
@@ -515,8 +605,8 @@
       "refusal_correct": true,
       "terms_found": 1,
       "terms_total": 1,
-      "cited": true,
-      "cited_expected_source": true
+      "cited": false,
+      "cited_expected_source": false
     },
     {
       "id": "mh-01",
