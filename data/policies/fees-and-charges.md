@@ -20,7 +20,7 @@ International transfers (SWIFT) cost AED 30 per transfer. Correspondent bank cha
 
 ## Card fees
 
-The NovaBank Classic debit card is free. A replacement card costs AED 35, except when the card is replaced because of suspected fraud, in which case it is free.
+The NovaBank Classic debit card is free. A replacement card costs AED 35, except when the card is replaced because it was stolen or because of suspected fraud, in which case it is free.
 
 Foreign currency card transactions carry a 2.5% cross-border fee.
 
@@ -29,3 +29,7 @@ Foreign currency card transactions carry a 2.5% cross-border fee.
 Unarranged overdraft is charged at AED 50 per occurrence, at most once per calendar day.
 
 A returned cheque due to insufficient funds incurs a fee of AED 200.
+
+## If another bank doesn't accept a transfer
+
+If another bank doesn't accept a transfer, the amount is returned to the same account. The AED 2 transfer fee is returned only if a system failure stopped the transfer, for example a bank being offline. It isn't returned in other cases, such as a wrong or closed account.

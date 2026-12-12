@@ -230,3 +230,49 @@ def test_output_guard_blocks_any_request_for_customer_information(reply):
 )
 def test_output_guard_allows_directions_to_the_banks_own_channels(reply):
     assert guardrails.check_output(reply) is None
+
+
+# --- Policy text and the output guard (F6, BR-604) --------------------------------------------
+# The bot often repeats policy sentences word for word, so a policy sentence the guard blocks turns a
+# correct answer into a refusal. Found while writing the F6 text: "has Accounts, Send money, ..." was
+# blocked, because a verb straight after a comma reads as an order ("..., send money").
+
+
+def test_no_policy_paragraph_is_blocked_by_the_output_guard():
+    from app.chunking import split_sections
+    from app.config import settings
+
+    files = sorted(settings.policies_dir.glob("*.md"))
+    sections = [(p.name, h, b) for p in files for h, b in split_sections(p.read_text(encoding="utf-8"))]
+    # Each section whole (a sentence can point back to the one before it) and each paragraph alone.
+    pieces = [(f, h, b) for f, h, b in sections] + [
+        (f, h, paragraph) for f, h, b in sections for paragraph in b.split("\n\n") if paragraph.strip()
+    ]
+    assert len(files) >= 5 and len(sections) >= 20  # a wrong folder must not pass by checking nothing
+    blocked = [(f, h, text[:60]) for f, h, text in pieces if guardrails.check_output(text)]
+    assert blocked == []
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Check the IBAN with the person you're paying.",
+        "Every change to the daily limit needs an OTP.",
+        "The AED 10,000 limit for a new beneficiary is a total for that beneficiary's IBAN.",
+    ],
+)
+def test_policy_wording_that_the_guard_lets_through(sentence):
+    assert guardrails.check_output(sentence) is None
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Your payment reference is needed if you call 800-NOVA.",  # "your ... is needed": BR-604
+        "Enter the OTP to confirm the change to your daily limit.",
+        "Your OTP is required to change the daily limit.",
+        "The demo app has Accounts, Send money, Payments and Limits.",
+    ],
+)
+def test_policy_wording_that_the_guard_blocks_so_policies_avoid_it(sentence):
+    assert guardrails.check_output(sentence) == "output:data_request"

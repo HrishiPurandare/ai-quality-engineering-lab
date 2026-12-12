@@ -25,3 +25,9 @@ If the customer is not satisfied with the outcome, they can escalate the complai
 ## About the virtual assistant
 
 The NovaBank virtual assistant answers general questions about NovaBank products and policies. It cannot see account balances, make transfers, or give financial or investment advice.
+
+Customers can check their own balances and payments in the app, under Accounts and Payments, or by calling 800-NOVA.
+
+## About the NovaBank demo app
+
+The NovaBank demo app has these pages: Accounts, Payments, Beneficiaries, Limits and Send money. Other app menus named in these policies, such as Cards > Freeze card, Transactions > Report a problem, Help > Make a complaint and scheduled transfers, are not available in this demo app. For those, customers can call 800-NOVA. In the demo app, Settings > Limits is the Limits page.

@@ -2,6 +2,25 @@
 
 Dates are when the work landed. Versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- **Policies now say what NovaBank 1.4.0 does** (F6). Mostly new sections, so the chunks of the old sections don't change:
+  - `transfers-and-limits.md`: changing the daily limit (an OTP for every change, a lower limit at once, a raise after 12 hours and cancellable without an OTP, a new raise replaces one not yet started, own-account transfers don't count, the Dubai day); the AED 10,000 new-beneficiary limit is a total per IBAN, and re-adding a beneficiary doesn't reset it; a transfer another bank doesn't accept comes back to the same account, shows as "Not accepted, refunded" and doesn't count towards the limits; a transfer to another bank can't be cancelled once confirmed; a late transfer isn't refunded or sent again, so don't send it again.
+  - `fees-and-charges.md`: the AED 2 fee is returned only when a system failure stopped the transfer.
+  - `security-and-complaints.md`: where customers check their own balances and payments. This sentence goes in the **existing** "About the virtual assistant" section, because the NovaBank Help page picks its "See your payments" link by that section, so that chunk changes. A new section lists the app menus named in the policies that the NovaBank demo app doesn't have. It is only in this file: a question that retrieves `cards.md` alone (for example "How do I freeze my card?") still gets the Cards menu with no note.
+- 6 golden items (48 in all): `fee-10` and `trf-11` to `trf-15`.
+- Unit tests: no policy paragraph may be blocked by the output guard, plus the wording the guard lets through and the wording it blocks. The guard itself is unchanged.
+
+### Changed
+- Policy wording: the AED 10,000 new-beneficiary limit lasts 24 hours from when the beneficiary is **confirmed with the OTP**, not from when it is added. NovaBank's code and screens already worked this way. `trf-03` now also requires "confirmed" (stricter: its before and after are reported separately).
+- Local transfers to other UAE banks before 2:00 PM are "processed" the same day (was "credited": NovaBank shows "Completed" when the payment is settled and never says it arrived).
+- A stolen card's replacement is free in `fees-and-charges.md` too, as `cards.md` already said; `fee-07` agrees with `crd-01`.
+
+Known gap: "late" uses the settlement date, which doesn't skip public holidays yet (NovaBank F7), while the processing-times section mentions them.
+
+**Not yet run on the real model**: the published scores are still those of 1.1.2. The live evaluation comes next.
+
 ## [1.1.2] - 2026-12-02
 
 ### Fixed

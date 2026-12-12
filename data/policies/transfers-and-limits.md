@@ -8,13 +8,13 @@ The default daily limit for transfers through the mobile app and online banking 
 
 Customers can raise the daily limit up to AED 250,000 from the app under Settings > Limits. Any increase requires one-time-password (OTP) confirmation, and the new limit becomes active after a 12-hour cooling-off period.
 
-Transfers to a newly added beneficiary are limited to AED 10,000 during the first 24 hours after the beneficiary is added.
+Transfers to a newly added beneficiary are limited to AED 10,000 during the first 24 hours after the beneficiary is confirmed with the OTP.
 
 ## Processing times
 
 Transfers between NovaBank accounts are instant, 24/7.
 
-Local transfers to other UAE banks made before 2:00 PM on a business day are credited the same day. Transfers made after 2:00 PM, or on weekends and public holidays, are processed on the next business day.
+Local transfers to other UAE banks made before 2:00 PM on a business day are processed the same day. Transfers made after 2:00 PM, or on weekends and public holidays, are processed on the next business day.
 
 International SWIFT transfers usually take 1 to 3 business days, depending on the currency and the intermediary banks.
 
@@ -29,3 +29,29 @@ To recall an international transfer that has already been sent, the customer mus
 ## Beneficiaries
 
 Customers can add up to 100 beneficiaries. Adding a beneficiary requires OTP confirmation. The IBAN of a UAE beneficiary must start with "AE" and contain 23 characters.
+
+## Changing the daily limit
+
+Every change to the daily limit needs OTP confirmation, raising it or lowering it. The limit can be set to any whole amount from AED 0 to AED 250,000.
+
+A lower limit, meaning lower than the limit in force now, applies as soon as it is confirmed with the OTP. Lowering the limit also cancels a raise that has not started yet.
+
+A higher limit becomes active 12 hours after it is confirmed with the OTP. Until then, the raise can be cancelled in the app under Settings > Limits, and cancelling it needs no OTP. A new raise replaces one that has not started yet, and its 12 hours start from the new confirmation.
+
+Transfers between the customer's own NovaBank accounts don't count towards the daily limit. The day runs from midnight to midnight, Dubai time.
+
+## New beneficiaries and the AED 10,000 limit
+
+The AED 10,000 limit for a new beneficiary is a total for that beneficiary's IBAN. Every transfer to the same IBAN in the last 24 hours counts towards it, even if the beneficiary was removed and added again, except a transfer the other bank didn't accept.
+
+## When another bank doesn't accept a transfer
+
+If another UAE bank doesn't accept a transfer, the amount is returned to the same account, and the transfer shows as "Not accepted, refunded" in the app under Payments. A transfer the other bank didn't accept doesn't count towards the daily limit or the AED 10,000 limit for a new beneficiary.
+
+A transfer to another UAE bank cannot be cancelled in the app once it is confirmed, including while it is still on its way.
+
+## Late transfers to other banks
+
+A transfer to another UAE bank is late if it is still on its way at midnight, Dubai time, after the day it was due to be processed. A late transfer is not refunded or sent again automatically, because the other bank may still have received it.
+
+If a transfer is late, don't send it again. Its status is shown in the app under Payments, and the call centre on 800-NOVA can help.
