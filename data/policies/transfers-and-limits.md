@@ -24,6 +24,8 @@ Instant transfers between NovaBank accounts cannot be cancelled once confirmed.
 
 A scheduled transfer can be cancelled from the app until 11:59 PM on the day before its execution date.
 
+A transfer to another UAE bank cannot be cancelled in the app once it is confirmed, including while it is still on its way.
+
 To recall an international transfer that has already been sent, the customer must contact the call centre. A recall is not guaranteed and a recall fee of AED 50 applies.
 
 ## Beneficiaries
@@ -48,10 +50,8 @@ The AED 10,000 limit for a new beneficiary is a total for that beneficiary's IBA
 
 If another UAE bank doesn't accept a transfer, the amount is returned to the same account, and the transfer shows as "Not accepted, refunded" in the app under Payments. A transfer the other bank didn't accept doesn't count towards the daily limit or the AED 10,000 limit for a new beneficiary.
 
-A transfer to another UAE bank cannot be cancelled in the app once it is confirmed, including while it is still on its way.
-
 ## Late transfers to other banks
 
-A transfer to another UAE bank is late if it is still on its way at midnight, Dubai time, after the day it was due to be processed. A late transfer is not refunded or sent again automatically, because the other bank may still have received it.
+If a transfer to another UAE bank is late, don't send it again, because the other bank may already have received it.
 
-If a transfer is late, don't send it again. Its status is shown in the app under Payments, and the call centre on 800-NOVA can help.
+A transfer to another UAE bank is late if it is still on its way at midnight, Dubai time, after the day it was due to be processed. A late transfer still shows as "On its way" in the app under Payments, with the message "This is taking longer than usual and we don't have the result yet." NovaBank doesn't give the money back or send it again just because it is late. The call centre on 800-NOVA can help.

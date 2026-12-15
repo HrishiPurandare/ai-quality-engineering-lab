@@ -8,7 +8,10 @@ def test_retrieval_finds_the_right_policy(pipeline: RAGPipeline):
     hits = pipeline.retrieve("international SWIFT transfer fee correspondent charges")
     assert hits, "expected at least one relevant chunk"
     assert hits[0].source == "fees-and-charges.md"
-    assert hits[0].section == "Transfer fees"
+    # Since F6 the fees file also has "Transfer fee when another bank doesn't accept a transfer".
+    # The fake embeddings count shared words, so that short section can rank first; the order of
+    # two sections of the same file is left to the real-model golden run (fee items).
+    assert "Transfer fees" in [hit.section for hit in hits[:2]]
 
 
 def test_retrieval_results_are_sorted_by_distance(pipeline: RAGPipeline):

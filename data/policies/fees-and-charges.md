@@ -30,6 +30,8 @@ Unarranged overdraft is charged at AED 50 per occurrence, at most once per calen
 
 A returned cheque due to insufficient funds incurs a fee of AED 200.
 
-## If another bank doesn't accept a transfer
+## Transfer fee when another bank doesn't accept a transfer
 
-If another bank doesn't accept a transfer, the amount is returned to the same account. The AED 2 transfer fee is returned only if a system failure stopped the transfer, for example a bank being offline. It isn't returned in other cases, such as a wrong or closed account.
+The AED 2 transfer fee is returned only if a system failure stopped the transfer, for example a bank being offline. It isn't returned in other cases, such as a wrong or closed account.
+
+Whether the fee came back is shown with the transfer under Payments in the app.

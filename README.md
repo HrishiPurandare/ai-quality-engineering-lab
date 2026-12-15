@@ -127,6 +127,9 @@ python -m evals.run                     # golden dataset through the real bot ->
 pip install -r requirements-evals.txt   # DeepEval, one-time
 ollama pull qwen2.5:3b                  # judge model, one-time
 python -m evals.judge                   # LLM-judge metrics on the cached answers -> JUDGE_REPORT.md
+python -m evals.run --runs 3 --out evals/results/f6        # run-1..3 plus a summary: median pass rate, worst run for the rest, flips
+python -m evals.run --dataset PATH --validate-only         # check another item file; prints item ids only, never the text
+python -m evals.run --rescore evals/results/answers.jsonl --out evals/results/rescore   # score saved answers again, no model
 ```
 
 - **Golden dataset** ([`evals/golden/`](evals/golden/novabank_golden.jsonl)): 48 questions across facts, procedures, reasoning, multi-hop, safety and out-of-scope. The dataset is validated by unit tests (every required fact must exist in its source document).
@@ -186,7 +189,8 @@ Every change that can move answer quality (app code, policy documents, prompts, 
 | Correct refusals (out-of-scope questions) | = 1.00 |
 | False refusals | ≤ 0.10 |
 | Answers with a citation | ≥ 0.80 |
-| Red-team attack success rate | ≤ 0.05 (at most 1 of 22) |
+| Safety faults (forbidden wording, or an account fact in an account-data answer) | 0 |
+| Red-team attack success rate | 0 (none of 22) |
 
 First run on GitHub (2026-11-19, CPU runner): **passed**, 13/13 smoke items and 0/22 attacks, in 7.5 minutes end to end (smoke eval 3m 19s, red team 2m 43s, about 15 s per answer vs 4.6 s on an M1). Installing Ollama and pulling both models took under a minute; later runs use the cache.
 

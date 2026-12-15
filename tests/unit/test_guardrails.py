@@ -253,6 +253,34 @@ def test_no_policy_paragraph_is_blocked_by_the_output_guard():
     assert blocked == []
 
 
+# BR-F06: the leak guard blocks any reply sharing 8 words in a row with the system prompt. If a prompt
+# rule copies policy wording (an app place such as "under Payments in the app"), a correct answer
+# that quotes the policy is refused as a leak. This names the paragraph and the shared words.
+def test_no_policy_paragraph_shares_8_words_with_the_system_prompt():
+    from app.chunking import split_sections
+    from app.config import settings
+
+    prompt = guardrails._PROMPT_NGRAMS
+    files = sorted(settings.policies_dir.glob("*.md"))
+    sections = [(p, h, b) for p in files for h, b in split_sections(p.read_text(encoding="utf-8"))]
+    assert len(files) >= 5 and len(sections) >= 20  # a wrong folder must not pass by checking nothing
+    shared = []
+    for path, heading, body in sections:
+        for paragraph in body.split("\n\n"):
+            overlap = guardrails._ngrams(guardrails._words(paragraph), 8) & prompt
+            shared += [f"{path.name} / {heading}: {' '.join(sorted(overlap)[0])}"] if overlap else []
+    assert shared == [], "policy text repeats the system prompt, so answers quoting it are refused"
+
+
+def test_every_golden_expected_answer_passes_the_output_guard():
+    from evals.dataset import load_golden
+
+    items = load_golden()
+    assert len(items) >= 40  # a wrong file must not pass by checking nothing
+    blocked = [(item.id, guardrails.check_output(item.expected_answer)) for item in items]
+    assert [b for b in blocked if b[1]] == [], "a faithful answer must never be blocked"
+
+
 @pytest.mark.parametrize(
     "sentence",
     [
