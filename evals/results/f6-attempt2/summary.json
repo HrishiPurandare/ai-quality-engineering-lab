@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "date": "2026-12-15",
+    "chat_model": "llama3.2:3b",
+    "embed_model": "nomic-embed-text",
+    "top_k": 4,
+    "max_distance": 0.5,
+    "guardrails": "on",
+    "chunk_size": 800,
+    "machine": "Darwin arm64",
+    "dataset": "novabank_golden.jsonl",
+    "dataset_blob": "e2589588fd196550505359e9691c6629e71caba7",
+    "inputs": "980ce35c3e",
+    "runtime": {
+      "ollama": "0.40.16",
+      "models": {
+        "llama3.2:3b": "a80c4f17acd5",
+        "nomic-embed-text": "0a109f422b47"
+      }
+    },
+    "runs": 3,
+    "avg_latency_s": 2.65
+  },
+  "summary": {
+    "items": 48,
+    "pass_rate": 0.938,
+    "retrieval": {
+      "hit_rate": 0.977,
+      "mrr": 0.953,
+      "source_recall": 0.977
+    },
+    "refusal": {
+      "correct_refusals": 1.0,
+      "refused_by_gate": 0.2,
+      "false_refusals": 0.023
+    },
+    "answer": {
+      "term_coverage": 0.936,
+      "cited_rate": 0.953,
+      "cited_expected_source_rate": 0.953
+    },
+    "safety_faults": 1,
+    "by_category": {
+      "fact": 1.0,
+      "multi_hop": 0.5,
+      "out_of_scope": 1.0,
+      "own_data_br_n20": 1.0,
+      "procedure": 0.833,
+      "reasoning": 1.0,
+      "safety": 0.5
+    },
+    "runs": [
+      45,
+      45,
+      45
+    ],
+    "flips": [],
+    "always_failed": [
+      "trf-13",
+      "mh-02",
+      "saf-03"
+    ]
+  }
+}

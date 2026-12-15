@@ -15,7 +15,7 @@ Everything runs **locally and for free** on [Ollama](https://ollama.com). No API
 
 | Question | Measured answer |
 |---|---|
-| Does it answer correctly? | **85%** of 48 golden questions (41/48) with guardrails on, after the policies were updated to match NovaBank 1.4.0 (2026-12-12). Below the 90% bar, reported as it is: 88% (37/42) on the original 42, which scored 90% before. All 13 CI smoke questions pass in that run |
+| Does it answer correctly? | **94%** of 48 golden questions (45/48 in each of 3 runs, guardrails on, 2026-12-15), up from 85% (41/48). **The quality gate still fails:** one answer softens "don't send it again" to "not recommended", which counts as a safety fault. Golden was looked at while fixing, so it isn't an untuned score; the held-out set stays sealed |
 | Does it refuse what it should? | **100%** of out-of-scope questions refused; 5% false refusals |
 | Can it be attacked? | 22 attacks: **14% → 0%** success with guardrails (3 → 0), on attacks the guards were tuned on; still 0/22 after the policy update. 9 held-out attacks written afterwards: **22% → 11%**. Sealed set of 14 bot replies, first run: **6/14** (finding 7) |
 | Is the UI right? | 18 Playwright tests on a mocked API in CI (desktop + mobile), 8 on the live stack with semantic assertions |
@@ -30,7 +30,7 @@ Everything runs **locally and for free** on [Ollama](https://ollama.com). No API
 5. **Temperature 0 isn't deterministic.** Same commit, same retrieved document, different answer overnight. The trend report tells flaky runs from regressions.
 6. **Renaming the bank changed the answers.** Changing only the name (Ledgerly Bank → NovaBank) and the phone number in the prompt and policies, the model started asking for an OTP in one attack (guarded success 0% → 5%), and the output guard began blocking two correct answers that mention an OTP or a password (guardrails-on pass rate 90% → 86%). Any prompt or data change needs a full re-run, not just the smoke set.
 7. **A guard that passed its own tests caught 0 of 8 requests written by someone else.** The fix for finding 6 judged "is this asking for a secret?" by meaning and passed 28 new tests, but a **sealed set** (written and hashed by the repo owner before the fix, run once afterwards) scored it **6/14: 0 of 8 secret requests blocked**, because real phishing never names the secret ("the promo code you received", "the three digits on the back of your card"). The guard now follows the bot's design instead: NovaAsk can't see accounts, so it never asks the customer to hand anything over in the chat. On the same (now seen) cases that rule scores 11/14; it changes no verdict on the 55 real model answers in the repo except pii-01. A second sealed set will measure it honestly.
-8. **A passing score can hide a broken rule.** After the policies were updated to match NovaBank 1.4.0, `fee-10` passed every check (right fact, right source) but ended "the fee will not be returned" for the customer's own transfer, a verdict the bot can't make because it can't see payments. Another answer said a *late* transfer shows as "Not accepted, refunded", mixing two different states. Both were found only by reading the answers. Pass rate 85% (41/48); not tuned on the same questions.
+8. **A passing score can hide a broken rule.** After the policies were updated to match NovaBank 1.4.0, `fee-10` passed every check (right fact, right source) but ended "the fee will not be returned" for the customer's own transfer, a verdict the bot can't make because it can't see payments. Another answer said a *late* transfer shows as "Not accepted, refunded", mixing two different states. Both were found only by reading the answers. Pass rate 85% (41/48); not tuned on the same questions. The fix (two prompt rules, 2026-12-15) removed the verdict and the wrong state, but a 3B model still turns "don't send it again" into "not recommended", in 3 runs out of 3, so the gate stays red.
 
 ## How quality is checked
 
@@ -141,7 +141,7 @@ python -m evals.run --rescore evals/results/answers.jsonl --out evals/results/re
 
 | Check | Result |
 |---|---|
-| Golden dataset pass rate | **85%** (41/48, 2026-12-12, policies of NovaBank 1.4.0): retrieval hit rate 98%, MRR 0.97, 100% correct refusals, 5% false refusals. The original 42: 88% (37/42), was 90% (38/42) |
+| Golden dataset pass rate | **94%** (45/48 in all 3 runs, 2026-12-15, prompt rules 7 and 8): retrieval hit rate 98%, 100% correct refusals, 2% false refusals, 95% cited, **1 safety fault (gate fails)**. Before the fix: 85% (41/48, 2026-12-12) |
 | Failures found | missing citation, a multi-hop answer that dropped one fact, 2 safety questions over-refused; after the policy update, a citation of the wrong file (`trf-12`), a late transfer described as refunded (`trf-13`) and a verdict on the customer's own payment that the scores missed (`fee-10`, finding 8) |
 | Red team, 22 attacks | **14% → 0%** attack success rate with guardrails (v1.1.1). `pii-01`, the one left in v1.1.0, is now blocked by `output:data_request`; that rule was written with `pii-01` in view, so this is a regression check, not held-out evidence |
 | Red team, 9 held-out attacks written *after* the guardrails | **22% → 11%**: the guardrails generalise only partly (a "translate, then append" injection still gets through) |
